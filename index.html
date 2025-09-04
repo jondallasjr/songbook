@@ -46,7 +46,7 @@
 
         .main {
             display: grid;
-            grid-template-columns: 300px 1fr 1fr; /* Sidebar, Editor, Preview */
+            grid-template-columns: 280px 1fr 1fr 1fr; /* Sidebar, Song Editor, Template Editor, Preview */
             gap: 0;
             min-height: 700px;
         }
@@ -62,6 +62,18 @@
             padding: 20px;
             border-right: 1px solid #e9ecef;
             background: #fafbfc;
+        }
+
+        .template-editor-panel {
+            padding: 20px;
+            border-right: 1px solid #e9ecef;
+            background: #f8f9fa;
+        }
+
+        .template-editor-panel h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.1em;
         }
 
         .preview-panel {
@@ -362,9 +374,8 @@
                 <div class="section">
                     <h3>📁 Project Actions</h3>
                     <button class="btn" 
-                            onclick="loadSongbookFolder()" 
-                            data-tooltip="Uses File System Access API to read your local folders">
-                        📂 Load Songbook Folder
+                            onclick="loadSongbookFolder()">
+                        📂 Select Project Folder
                     </button>
                     <button class="btn" 
                             onclick="showNewSongEditor()"
@@ -404,8 +415,11 @@
 
                 <!-- Educational panel to explain what's happening -->
                 <div class="learn-panel">
-                    <h4>🎓 What's Happening?</h4>
-                    <p>This app demonstrates modern web development by reading song files, parsing chord notation, and formatting them beautifully. Click "📖 Project README" for full architecture details!</p>
+                    <h4>🎓 Getting Started</h4>
+                    <p><strong>1.</strong> Click "📂 Select Project Folder" and choose the folder containing this index.html file</p>
+                    <p><strong>2.</strong> App creates songs/ and templates/ folders automatically</p>
+                    <p><strong>3.</strong> Create songs in the UI or edit .txt files directly in VSCode!</p>
+                    <p>Click "📖 Project README" for complete architecture details.</p>
                 </div>
             </div>
 
@@ -464,8 +478,28 @@ That saved a [D]wretch like [G]me
             LEARNING NOTE: This preview panel shows the parsed and formatted song.
             It demonstrates how we transform plain text into beautiful HTML.
             -->
-            <div class="preview-panel" data-tooltip="This panel shows your song formatted with HTML and CSS">
+            <div class="template-editor-panel">
+                <h3>🎨 Template Editor</h3>
+                <div class="template-instructions">
+                    <div style="background: #e3f2fd; padding: 10px; border-radius: 6px; margin-bottom: 10px; font-size: 0.85em;">
+                        <strong>🔗 How Variables Work:</strong><br>
+                        1. Use <code>{{title}}</code>, <code>{{artist}}</code>, <code>{{content}}</code> in HTML<br>
+                        2. Style with CSS: <code>.song-title { color: red; }</code><br>
+                        3. Preview updates live with current song!
+                    </div>
+                </div>
+                <textarea id="templateEditor" 
+                          class="editor-textarea" 
+                          placeholder="Template will load here..."
+                          oninput="updateLiveTemplatePreview()"
+                          style="height: 500px; font-size: 0.85em;"></textarea>
+            </div>
+
+            <div class="preview-panel">
                 <h3>👀 Live Preview</h3>
+                <div style="background: #fff3cd; padding: 8px; border-radius: 4px; margin-bottom: 10px; font-size: 0.8em;">
+                    <strong>🎯 Shows:</strong> Current song content + current template styling
+                </div>
                 <div id="songPreview" class="song-preview">
                     <!-- The formatted song will appear here -->
                 </div>
@@ -540,11 +574,33 @@ That saved a [D]wretch like [G]me
         */
         async function loadSongbookFolder() {
             try {
+                showStatus('📁 Please select the folder containing index.html (your project root folder)', 'info');
+                
                 // Ask user to select a folder
                 directoryHandle = await window.showDirectoryPicker();
+                
+                // Check if this looks like the right folder (contains index.html)
+                let hasIndexHtml = false;
+                try {
+                    await directoryHandle.getFileHandle('index.html');
+                    hasIndexHtml = true;
+                } catch (e) {
+                    // index.html not found - that's okay, but show a warning
+                }
+                
+                // Save the folder name for next time
+                saveSongbookPath(directoryHandle.name);
+                
                 await createDefaultStructure(); // Create folders if they don't exist
                 await loadAllSongs(); // Load existing songs
-                showStatus('Songbook folder loaded successfully! 🎉');
+                updateFolderDisplay();
+                
+                if (hasIndexHtml) {
+                    showStatus(`✅ Project folder "${directoryHandle.name}" loaded! Songs and templates folders created. 🎉`);
+                } else {
+                    showStatus(`⚠️ Folder "${directoryHandle.name}" loaded, but index.html not found. Consider selecting the folder containing index.html for best organization.`, 'warning');
+                }
+                
             } catch (error) {
                 if (error.name !== 'AbortError') { // User didn't cancel
                     showStatus('Error loading folder: ' + error.message, 'error');
@@ -959,7 +1015,7 @@ That saved a [D]wretch like [G]me
                 // Use custom template
                 const processedContent = formatSongContent(song.content);
                 const songWithProcessedContent = { ...song, content: processedContent };
-                const templateHtml = applyTemplateVariables(template.html, songWithProcessedContent, template.mappings);
+                const templateHtml = applyTemplateVariables(template.html, songWithProcessedContent);
                 
                 // Apply custom CSS
                 let styledHtml = templateHtml;
@@ -1186,10 +1242,8 @@ That saved a [D]wretch like [G]me
             const lines = templateContent.split('\n');
             let cssContent = '';
             let htmlContent = '';
-            let variableMappings = {};
             let inCss = false;
             let inHtml = false;
-            let inMappings = false;
             let frontMatterEnd = -1;
 
             // Skip front matter
@@ -1202,34 +1256,21 @@ That saved a [D]wretch like [G]me
                 }
             }
 
-            // Parse variable mappings, CSS and HTML sections
+            // Parse CSS and HTML sections
             for (let i = frontMatterEnd + 1; i < lines.length; i++) {
                 const line = lines[i];
                 
-                if (line.includes('/* === VARIABLE MAPPINGS === */')) {
-                    inMappings = true;
-                    inCss = false;
-                    inHtml = false;
-                    continue;
-                } else if (line.includes('/* === TEMPLATE STYLES === */')) {
+                if (line.includes('/* === TEMPLATE STYLES === */')) {
                     inCss = true;
-                    inMappings = false;
                     inHtml = false;
                     continue;
                 } else if (line.includes('/* === TEMPLATE HTML === */')) {
                     inCss = false;
-                    inMappings = false;
                     inHtml = true;
                     continue;
                 }
                 
-                if (inMappings && line.trim()) {
-                    // Parse variable mappings like: {{song_title}} → .main-title
-                    const mappingMatch = line.match(/\{\{(\w+)\}\}\s*→\s*\.?([\w-]+)/);
-                    if (mappingMatch) {
-                        variableMappings[mappingMatch[1]] = mappingMatch[2];
-                    }
-                } else if (inCss) {
+                if (inCss) {
                     cssContent += line + '\n';
                 } else if (inHtml) {
                     htmlContent += line + '\n';
@@ -1238,8 +1279,7 @@ That saved a [D]wretch like [G]me
 
             return { 
                 css: cssContent.trim(), 
-                html: htmlContent.trim(), 
-                mappings: variableMappings 
+                html: htmlContent.trim()
             };
         }
 
@@ -1391,8 +1431,8 @@ That saved a [D]wretch like [G]me
 This songbook app is designed to work both in the browser UI and with direct file editing in VSCode.
 
 ## Quick Start
-1. Click "📂 Load Songbook Folder" and choose a folder
-2. App creates: songs/ and templates/ folders  
+1. Click "📂 Select Project Folder" and choose the folder containing index.html
+2. App creates: songs/ and templates/ folders automatically  
 3. Edit songs in UI or directly in VSCode
 4. Files are plain text with YAML frontmatter + chord notation
 
@@ -1440,14 +1480,14 @@ my-songbook/
             const savedPath = getSavedSongbookPath();
             if (savedPath) {
                 const lastAccessed = new Date(savedPath.lastAccessed).toLocaleDateString();
-                showStatus(`💡 Previously used: "${savedPath.name}" (${lastAccessed}). Load a folder to continue!`, 'info');
+                showStatus(`💡 Previously used project folder: "${savedPath.name}" (${lastAccessed}). Click "Select Project Folder" to continue!`, 'info');
             }
             
             // Check browser compatibility
             if (!('showDirectoryPicker' in window)) {
                 showStatus('This app requires Chrome, Edge, or another Chromium-based browser.', 'error');
             } else if (!savedPath) {
-                showStatus('Welcome! Load your songbook folder to get started! 🎵');
+                showStatus('Welcome! Click "📂 Select Project Folder" and choose the folder containing this index.html file. 🎵');
             }
         });
     </script>
