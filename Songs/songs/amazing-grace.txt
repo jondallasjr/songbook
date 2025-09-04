@@ -1,0 +1,27 @@
+---
+title: Amazing Grace
+artist: John Newton
+key: G
+tempo: Slow
+tags: [hymn, classic, worship]
+---
+
+{title: Amazing Grace}
+{artist: John Newton}
+{key: G}
+
+[Verse 1]
+[G]Amazing [C]Grace, how [G]sweet the sound
+That saved a [D]wretch like [G]me
+[G]I once was [C]lost, but [G]now I'm found
+Was blind, but [D]now I [G]see
+
+[Verse 2]
+[G]T'was grace that [C]taught my [G]heart to fear
+And grace my [D]fears re[G]lieved
+[G]How precious [C]did that [G]grace appear
+The hour I [D]first be[G]lieved
+
+[Chorus]
+[G]How sweet the [C]sound of [G]Amazing Grace
+That saved a [D]wretch like [G]me

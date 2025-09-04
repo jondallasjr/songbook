@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📖 My Wife's Songbook</title>
+    <style>
+        /* 
+        CSS LEARNING NOTE: This is where we define how everything looks.
+        Think of CSS as the "makeup artist" for our HTML structure.
+        */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box; /* Makes sizing calculations easier */
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #fd79a8 0%, #fdcb6e 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            font-weight: 300;
+        }
+
+        .main {
+            display: grid;
+            grid-template-columns: 300px 1fr 1fr; /* Sidebar, Editor, Preview */
+            gap: 0;
+            min-height: 700px;
+        }
+
+        .sidebar {
+            background: #f8f9fa;
+            padding: 20px;
+            border-right: 1px solid #e9ecef;
+            overflow-y: auto;
+        }
+
+        .editor-panel {
+            padding: 20px;
+            border-right: 1px solid #e9ecef;
+            background: #fafbfc;
+        }
+
+        .preview-panel {
+            padding: 20px;
+            background: white;
+            overflow-y: auto;
+        }
+
+        /* 
+        LEARNING NOTE: These tooltip styles create those helpful hover explanations.
+        The [data-tooltip] attribute lets us add explanations to any element.
+        */
+        [data-tooltip] {
+            position: relative;
+        }
+
+        [data-tooltip]:hover::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #333;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 4px;
+            white-space: nowrap;
+            z-index: 1000;
+            font-size: 0.8em;
+        }
+
+        .section h3 {
+            color: #495057;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            font-weight: 600;
+        }
+
+        .song-item {
+            background: white;
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #e9ecef;
+            cursor: pointer;
+            transition: all 0.2s;
+            position: relative;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .song-item:hover {
+            background: #fff3cd;
+            border-color: #ffc107;
+            transform: translateY(-1px);
+        }
+
+        .song-item.active {
+            background: #d4edda;
+            border-color: #28a745;
+        }
+
+        .song-title {
+            font-weight: 600;
+            color: #212529;
+            margin-bottom: 4px;
+        }
+
+        .song-artist {
+            color: #6c757d;
+            font-size: 0.9em;
+            margin-bottom: 4px;
+        }
+
+        .song-tags {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .tag {
+            background: #e3f2fd;
+            color: #1976d2;
+            padding: 2px 6px;
+            border-radius: 8px;
+            font-size: 0.7em;
+            font-weight: 500;
+        }
+
+        .song-content {
+            flex: 1;
+            cursor: pointer;
+        }
+
+        .delete-btn {
+            background: #ff6b6b;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-left: 8px;
+        }
+
+        .delete-btn:hover {
+            background: #ff5252;
+            transform: scale(1.1);
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #fd79a8 0%, #fdcb6e 100%);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin: 3px;
+            width: 100%;
+        }
+
+        .btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(253, 121, 168, 0.3);
+        }
+
+        .btn-small {
+            padding: 6px 12px;
+            font-size: 0.8em;
+            width: auto;
+        }
+
+        .editor-textarea {
+            width: 100%;
+            height: 500px;
+            border: 2px solid #e9ecef;
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Monaco', 'Consolas', 'Courier New', monospace;
+            font-size: 0.9em;
+            line-height: 1.4;
+            resize: vertical;
+        }
+
+        .editor-textarea:focus {
+            outline: none;
+            border-color: #fd79a8;
+        }
+
+        /* 
+        LEARNING NOTE: These styles make chord charts look beautiful.
+        We use CSS Grid and Flexbox to align chords above lyrics perfectly.
+        */
+        .song-preview {
+            font-family: 'Georgia', serif;
+            line-height: 1.6;
+            max-width: 100%;
+        }
+
+        .song-header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%);
+            border-radius: 12px;
+        }
+
+        .song-title-preview {
+            font-size: 2em;
+            font-weight: bold;
+            color: #2d3436;
+            margin-bottom: 8px;
+        }
+
+        .song-artist-preview {
+            font-size: 1.2em;
+            color: #636e72;
+            margin-bottom: 8px;
+        }
+
+        .song-meta {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            font-size: 0.9em;
+            color: #636e72;
+        }
+
+        .chord-line {
+            display: flex;
+            align-items: end;
+            margin-bottom: 20px;
+        }
+
+        .chord-lyric-pair {
+            display: flex;
+            flex-direction: column;
+            margin-right: 8px;
+        }
+
+        .chord {
+            color: #e17055;
+            font-weight: bold;
+            font-size: 0.9em;
+            min-height: 1.2em;
+            line-height: 1.2em;
+            margin-bottom: 2px;
+            text-align: left;
+        }
+
+        .lyric {
+            color: #2d3436;
+            line-height: 1.4em;
+            white-space: nowrap;
+        }
+
+        .verse-label {
+            font-weight: bold;
+            color: #0984e3;
+            margin: 20px 0 10px 0;
+            font-size: 1.1em;
+        }
+
+        .status {
+            padding: 10px;
+            border-radius: 6px;
+            margin: 10px 0;
+            display: none;
+            font-size: 0.9em;
+        }
+
+        .status.success {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status.error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .learn-panel {
+            background: #e8f5e8;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            font-size: 0.85em;
+            border-left: 4px solid #28a745;
+        }
+
+        .learn-panel h4 {
+            color: #155724;
+            margin-bottom: 8px;
+        }
+
+        @media (max-width: 1200px) {
+            .main {
+                grid-template-columns: 250px 1fr;
+            }
+            .preview-panel {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main {
+                grid-template-columns: 1fr;
+                grid-template-rows: auto auto;
+            }
+            .sidebar {
+                max-height: 200px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎵 My Wife's Songbook 💕</h1>
+            <p>A beautiful collection of songs with chords and lyrics</p>
+        </div>
+        
+        <div class="main">
+            <!-- 
+            LEARNING NOTE: This sidebar uses JavaScript event listeners.
+            When you click a button, JavaScript "listens" and runs a function.
+            -->
+            <div class="sidebar">
+                <div class="section">
+                    <h3>📁 Project Actions</h3>
+                    <button class="btn" 
+                            onclick="loadSongbookFolder()">
+                        📂 Load Songbook Folder
+                    </button>
+                    <button class="btn" 
+                            onclick="showNewSongEditor()">
+                        ➕ New Song
+                    </button>
+                    <button class="btn" 
+                            onclick="saveCurrentSong()">
+                        💾 Save Song
+                    </button>
+                    <button class="btn btn-small" 
+                            onclick="showReadme()"
+                            style="background: #17a2b8;">
+                        📖 Project README
+                    </button>
+                </div>
+
+                <div class="section">
+                    <h3>🎼 Your Songs</h3>
+                    <div id="songList">
+                        <p style="color: #666; font-style: italic; padding: 10px;">
+                            Load your songbook folder to see your songs here!
+                        </p>
+                    </div>
+                </div>
+
+                <div class="section">
+                    <h3>🎨 Templates</h3>
+                    <button class="btn btn-small" 
+                            onclick="editTemplate()"
+                            data-tooltip="Edit the HTML/CSS template that formats your songs">
+                        📝 Edit Song Template
+                    </button>
+                    <button class="btn btn-small" 
+                            onclick="saveTemplate()"
+                            data-tooltip="Save the current template changes"
+                            style="background: #00b894;">
+                        💾 Save Template
+                    </button>
+                </div>
+
+                <!-- Educational panel to explain what's happening -->
+                <div class="learn-panel">
+                    <h4>🎓 What's Happening?</h4>
+                    <p>This app demonstrates modern web development by reading song files, parsing chord notation, and formatting them beautifully. Click "📖 Project README" for full architecture details!</p>
+                </div>
+            </div>
+
+            <!-- 
+            LEARNING NOTE: This editor panel uses a <textarea> element.
+            The oninput event means "run this function every time the user types"
+            -->
+            <div class="editor-panel">
+                <h3>✏️ Song Editor</h3>
+                <div class="status" id="statusMessage"></div>
+                
+                <textarea id="songEditor" 
+                          class="editor-textarea" 
+                          placeholder="Start typing your song here..."
+                          oninput="updatePreview()"
+                          data-tooltip="This textarea uses oninput event to update the preview as you type">
+---
+title: Amazing Grace
+artist: John Newton
+key: G
+tempo: Slow
+tags: [hymn, classic, worship]
+---
+
+{title: Amazing Grace}
+{artist: John Newton}
+{key: G}
+
+[Verse 1]
+[G]Amazing [C]Grace, how [G]sweet the sound
+That saved a [D]wretch like [G]me
+[G]I once was [C]lost, but [G]now I'm found
+Was blind, but [D]now I [G]see
+
+[Verse 2]
+[G]T'was grace that [C]taught my [G]heart to fear
+And grace my [D]fears re[G]lieved
+[G]How precious [C]did that [G]grace appear
+The hour I [D]first be[G]lieved
+
+[Chorus]
+[G]How sweet the [C]sound of [G]Amazing Grace
+That saved a [D]wretch like [G]me
+                </textarea>
+
+                <div class="learn-panel">
+                    <h4>📝 Song Format Guide:</h4>
+                    <p><strong>Metadata:</strong> Use --- at top for song info</p>
+                    <p><strong>Chords:</strong> Put chords in [brackets] like [G] or [Am]</p>
+                    <p><strong>Sections:</strong> Use [Verse 1], [Chorus], [Bridge] labels</p>
+                    <p><strong>Directives:</strong> Use {title: Song Name} for special formatting</p>
+                </div>
+            </div>
+
+            <!-- 
+            LEARNING NOTE: This preview panel shows the parsed and formatted song.
+            It demonstrates how we transform plain text into beautiful HTML.
+            -->
+            <div class="preview-panel" data-tooltip="This panel shows your song formatted with HTML and CSS">
+                <h3>👀 Live Preview</h3>
+                <div id="songPreview" class="song-preview">
+                    <!-- The formatted song will appear here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* 
+        LEARNING NOTE: JavaScript Variables
+        These variables store information our app needs to remember.
+        Think of them as labeled boxes where we keep important data.
+        */
+        let currentSongs = []; // Array to store all loaded songs
+        let currentSong = null; // Currently selected song object
+        let directoryHandle = null; // Reference to the selected folder
+        let templateContent = null; // The HTML template for formatting
+
+        /* 
+        LEARNING NOTE: localStorage for Persistence
+        localStorage saves data in the browser so the app remembers your songbook folder
+        */
+        function saveSongbookPath(directoryName) {
+            try {
+                localStorage.setItem('songbook-folder-name', directoryName);
+                localStorage.setItem('songbook-last-accessed', new Date().toISOString());
+            } catch (error) {
+                console.warn('Could not save songbook path to localStorage:', error);
+            }
+        }
+
+        function getSavedSongbookPath() {
+            try {
+                const folderName = localStorage.getItem('songbook-folder-name');
+                const lastAccessed = localStorage.getItem('songbook-last-accessed');
+                return folderName ? { name: folderName, lastAccessed } : null;
+            } catch (error) {
+                console.warn('Could not load songbook path from localStorage:', error);
+                return null;
+            }
+        }
+
+        function clearSavedSongbookPath() {
+            try {
+                localStorage.removeItem('songbook-folder-name');
+                localStorage.removeItem('songbook-last-accessed');
+            } catch (error) {
+                console.warn('Could not clear songbook path from localStorage:', error);
+            }
+        }
+
+        /* 
+        LEARNING NOTE: This function shows status messages to the user.
+        It demonstrates DOM manipulation - changing HTML elements with JavaScript.
+        */
+        function showStatus(message, type = 'success') {
+            const statusElement = document.getElementById('statusMessage');
+            statusElement.textContent = message; // Changes the text content
+            statusElement.className = `status ${type}`; // Changes the CSS class
+            statusElement.style.display = 'block'; // Makes it visible
+            
+            // Hide the message after 3 seconds using setTimeout
+            setTimeout(() => {
+                statusElement.style.display = 'none';
+            }, 3000);
+        }
+
+        /* 
+        LEARNING NOTE: File System Access API
+        This modern web API lets web pages read and write files on your computer.
+        It only works in modern browsers like Chrome and Edge.
+        */
+        async function loadSongbookFolder() {
+            try {
+                // Ask user to select a folder
+                directoryHandle = await window.showDirectoryPicker();
+                
+                // Save the folder name for next time
+                saveSongbookPath(directoryHandle.name);
+                
+                await createDefaultStructure(); // Create folders if they don't exist
+                await loadAllSongs(); // Load existing songs
+                updateFolderDisplay();
+                showStatus(`Songbook "${directoryHandle.name}" loaded successfully! 🎉`);
+            } catch (error) {
+                if (error.name !== 'AbortError') { // User didn't cancel
+                    showStatus('Error loading folder: ' + error.message, 'error');
+                }
+            }
+        }
+
+        function updateFolderDisplay() {
+            const songListElement = document.getElementById('songList');
+            if (directoryHandle) {
+                const savedPath = getSavedSongbookPath();
+                const lastAccessed = savedPath?.lastAccessed ? 
+                    new Date(savedPath.lastAccessed).toLocaleDateString() : 'Today';
+                
+                songListElement.insertAdjacentHTML('afterbegin', `
+                    <div style="background: #d4edda; padding: 10px; border-radius: 6px; margin-bottom: 15px; font-size: 0.9em;">
+                        <strong>📁 ${directoryHandle.name}</strong><br>
+                        <span style="color: #666;">Last opened: ${lastAccessed}</span>
+                        <button onclick="clearSavedSongbookPath(); location.reload();" 
+                                style="float: right; background: #dc3545; color: white; border: none; padding: 2px 8px; border-radius: 3px; font-size: 0.8em;">
+                            Clear
+                        </button>
+                    </div>
+                `);
+            }
+        }
+
+        /* 
+        LEARNING NOTE: Async/Await Functions
+        The 'async' keyword means this function handles asynchronous operations.
+        'await' means "wait for this operation to complete before continuing."
+        */
+        async function createDefaultStructure() {
+            if (!directoryHandle) return;
+
+            try {
+                // Create songs folder if it doesn't exist
+                await directoryHandle.getDirectoryHandle('songs', { create: true });
+                
+                // Create templates folder if it doesn't exist
+                await directoryHandle.getDirectoryHandle('templates', { create: true });
+                
+                // Create a default song if none exist
+                await createDefaultSong();
+                await createDefaultTemplate();
+            } catch (error) {
+                console.log('Error creating structure:', error);
+            }
+        }
+
+        async function createDefaultSong() {
+            const songsHandle = await directoryHandle.getDirectoryHandle('songs');
+            
+            try {
+                // Check if default song already exists
+                await songsHandle.getFileHandle('amazing-grace.txt');
+                return; // File exists, don't overwrite
+            } catch {
+                // File doesn't exist, create it
+                const defaultSongContent = `---
+title: Amazing Grace
+artist: John Newton
+key: G
+tempo: Slow
+tags: [hymn, classic, worship]
+---
+
+{title: Amazing Grace}
+{artist: John Newton}
+{key: G}
+
+[Verse 1]
+[G]Amazing [C]Grace, how [G]sweet the sound
+That saved a [D]wretch like [G]me
+[G]I once was [C]lost, but [G]now I'm found
+Was blind, but [D]now I [G]see
+
+[Verse 2]
+[G]T'was grace that [C]taught my [G]heart to fear
+And grace my [D]fears re[G]lieved
+[G]How precious [C]did that [G]grace appear
+The hour I [D]first be[G]lieved
+
+[Chorus]
+[G]How sweet the [C]sound of [G]Amazing Grace
+That saved a [D]wretch like [G]me`;
+
+                const fileHandle = await songsHandle.getFileHandle('amazing-grace.txt', { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(defaultSongContent);
+                await writable.close();
+            }
+        }
+
+        async function createDefaultTemplate() {
+            const templatesHandle = await directoryHandle.getDirectoryHandle('templates');
+            
+            // Create default template if it doesn't exist
+            try {
+                await templatesHandle.getFileHandle('song-template.txt');
+                return;
+            } catch {
+                const defaultTemplate = `---
+# Song Display Template
+# Define your custom variables and map them to CSS selectors
+# 
+# VARIABLE MAPPING:
+# {{song_title}} → .main-title (maps song title to CSS class .main-title)
+# {{artist_name}} → .artist-display (maps artist to CSS class .artist-display)  
+# {{song_key}} → .key-info (maps key to CSS class .key-info)
+# {{song_tempo}} → .tempo-info (maps tempo to CSS class .tempo-info)
+# {{song_content}} → .chord-lyrics (maps formatted chords/lyrics to CSS class .chord-lyrics)
+#
+# HOW IT WORKS:
+# 1. Define custom variable names ({{your_variable_name}})
+# 2. Create CSS classes that style those variables
+# 3. Use variables in the HTML template below
+# 4. The system replaces variables with actual song data
+---
+
+/* === VARIABLE MAPPINGS === */
+{{song_title}} → .main-title
+{{artist_name}} → .artist-display
+{{song_key}} → .key-info
+{{song_tempo}} → .tempo-info
+{{song_content}} → .chord-lyrics
+
+/* === TEMPLATE STYLES === */
+.song-preview {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    max-width: 800px;
+    margin: 0 auto;
+    padding: 20px;
+    background: white;
+    border-radius: 8px;
+}
+
+.song-header {
+    border-bottom: 2px solid #ddd;
+    margin-bottom: 30px;
+    padding-bottom: 15px;
+}
+
+.main-title {
+    font-size: 2.2em;
+    font-weight: bold;
+    color: #2d3436;
+    margin-bottom: 8px;
+}
+
+.artist-display {
+    font-size: 1.2em;
+    color: #636e72;
+    font-style: italic;
+    margin-bottom: 5px;
+}
+
+.song-meta {
+    display: flex;
+    gap: 20px;
+    font-size: 0.9em;
+    color: #74b9ff;
+}
+
+.key-info::before { content: "Key: "; font-weight: bold; }
+.tempo-info::before { content: "Tempo: "; font-weight: bold; }
+
+.chord-lyrics {
+    margin-top: 20px;
+}
+
+/* Chord and lyric styles inherited from main CSS */
+
+/* === TEMPLATE HTML === */
+<div class="song-preview">
+    <div class="song-header">
+        <h1 class="main-title">{{song_title}}</h1>
+        <div class="artist-display">{{artist_name}}</div>
+        <div class="song-meta">
+            <span class="key-info">{{song_key}}</span>
+            <span class="tempo-info">{{song_tempo}}</span>
+        </div>
+    </div>
+    <div class="chord-lyrics">
+        {{song_content}}
+    </div>
+</div>`;
+
+                const fileHandle = await templatesHandle.getFileHandle('song-template.txt', { create: true });
+                const writable = await fileHandle.createWritable();
+                await writable.write(defaultTemplate);
+                await writable.close();
+                
+                // Store the template content globally
+                templateContent = defaultTemplate;
+            }
+        }
+
+        /* 
+        LEARNING NOTE: Array Methods and File Processing
+        This function demonstrates how to process multiple files and store them in an array.
+        We use for...of loops to iterate through files.
+        */
+        async function loadAllSongs() {
+            if (!directoryHandle) return;
+
+            currentSongs = []; // Clear existing songs
+            
+            try {
+                const songsHandle = await directoryHandle.getDirectoryHandle('songs');
+                
+                // Loop through all files in the songs folder
+                for await (const [name, handle] of songsHandle.entries()) {
+                    if (handle.kind === 'file' && name.endsWith('.txt')) {
+                        const file = await handle.getFile();
+                        const content = await file.text();
+                        const parsedSong = parseSongFile(content, name, handle);
+                        currentSongs.push(parsedSong);
+                    }
+                }
+                
+                displaySongList();
+                showStatus(`Loaded ${currentSongs.length} songs! 🎼`);
+            } catch (error) {
+                showStatus('Error loading songs: ' + error.message, 'error');
+            }
+        }
+
+        /* 
+        LEARNING NOTE: String Processing and Regular Expressions
+        This function parses song files and extracts metadata and content.
+        It shows how to work with text data and split it into useful parts.
+        */
+        function parseSongFile(content, filename, fileHandle) {
+            const lines = content.split('\n');
+            let frontMatterEnd = -1;
+            let metadata = {};
+
+            // Parse YAML front matter (the --- section at the top)
+            if (lines[0] === '---') {
+                for (let i = 1; i < lines.length; i++) {
+                    if (lines[i] === '---') {
+                        frontMatterEnd = i;
+                        break;
+                    }
+                    
+                    // Simple YAML parsing for key: value pairs
+                    const line = lines[i].trim();
+                    if (line.includes(':')) {
+                        const [key, ...valueParts] = line.split(':');
+                        let value = valueParts.join(':').trim();
+                        
+                        // Handle array values like [tag1, tag2]
+                        if (value.startsWith('[') && value.endsWith(']')) {
+                            value = value.slice(1, -1).split(',').map(v => v.trim());
+                        }
+                        
+                        metadata[key.trim()] = value;
+                    }
+                }
+            }
+
+            const songContent = frontMatterEnd > 0 
+                ? lines.slice(frontMatterEnd + 1).join('\n').trim()
+                : content;
+
+            return {
+                filename: filename,
+                fileHandle: fileHandle,
+                title: metadata.title || filename.replace('.txt', ''),
+                artist: metadata.artist || 'Unknown Artist',
+                key: metadata.key || '',
+                tempo: metadata.tempo || '',
+                tags: Array.isArray(metadata.tags) ? metadata.tags : [],
+                content: songContent,
+                rawContent: content
+            };
+        }
+
+        /* 
+        LEARNING NOTE: DOM Manipulation
+        This function creates HTML elements and adds them to the page.
+        It shows how JavaScript can dynamically generate webpage content.
+        */
+        function displaySongList() {
+            const songListElement = document.getElementById('songList');
+            
+            if (currentSongs.length === 0) {
+                songListElement.innerHTML = '<p style="color: #666; font-style: italic;">No songs found. Try creating a new song!</p>';
+                return;
+            }
+
+            // Create HTML for each song using template literals
+            const songElements = currentSongs.map(song => `
+                <div class="song-item">
+                    <div class="song-content" onclick="selectSong('${song.filename}')">
+                        <div class="song-title">${song.title}</div>
+                        <div class="song-artist">${song.artist}</div>
+                        <div class="song-tags">
+                            ${song.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+                        </div>
+                    </div>
+                    <button class="delete-btn" 
+                            onclick="deleteSong('${song.filename}')" 
+                            data-tooltip="Delete this song permanently"
+                            title="Delete song">🗑️</button>
+                </div>
+            `).join('');
+
+            songListElement.innerHTML = songElements;
+        }
+
+        /* 
+        LEARNING NOTE: Event Handlers and State Management
+        This function handles when a user clicks on a song.
+        It demonstrates how to find data in an array and update the interface.
+        */
+        function selectSong(filename) {
+            // Find the song in our array
+            currentSong = currentSongs.find(song => song.filename === filename);
+            
+            if (currentSong) {
+                // Update the editor with the song content
+                document.getElementById('songEditor').value = currentSong.rawContent;
+                
+                // Update the preview
+                updatePreview();
+                
+                // Visual feedback: highlight selected song
+                document.querySelectorAll('.song-item').forEach(item => {
+                    item.classList.remove('active');
+                });
+                
+                // Find the song item that contains this filename and mark it active
+                const songItems = document.querySelectorAll('.song-item');
+                for (let item of songItems) {
+                    const songContent = item.querySelector('.song-content');
+                    if (songContent && songContent.getAttribute('onclick').includes(filename)) {
+                        item.classList.add('active');
+                        break;
+                    }
+                }
+                
+                showStatus(`Loaded "${currentSong.title}" for editing! ✏️`);
+            }
+        }
+
+        function showNewSongEditor() {
+            const newSongTemplate = `---
+title: New Song
+artist: Artist Name
+key: C
+tempo: Medium
+tags: [original]
+---
+
+{title: New Song}
+{artist: Artist Name}
+{key: C}
+
+[Verse 1]
+[C]Put your lyrics [F]here with [G]chords above [C]words
+[C]Each chord goes in [F]brackets like [G]this [C]
+
+[Chorus]
+[C]Write your [F]chorus [G]here [C]
+[C]Make it [F]memorable and [G]clear [C]
+
+[Verse 2]
+[C]Add more [F]verses as [G]needed [C]
+[C]Tell your [F]story com[G]pletely [C]`;
+
+            document.getElementById('songEditor').value = newSongTemplate;
+            currentSong = null; // Clear current song since this is new
+            updatePreview();
+            showStatus('New song template loaded! Start editing! 🎵');
+        }
+
+        /* 
+        LEARNING NOTE: Text Processing and HTML Generation
+        This is the heart of our chord chart system!
+        It takes plain text with chord notation and creates beautiful HTML.
+        */
+        async function updatePreview() {
+            const content = document.getElementById('songEditor').value;
+            const previewElement = document.getElementById('songPreview');
+            
+            if (!content.trim()) {
+                previewElement.innerHTML = '<p style="color: #666;">Start typing to see your song preview here...</p>';
+                return;
+            }
+
+            try {
+                // Check if we're in template editing mode
+                if (content.includes('/* === TEMPLATE STYLES === */')) {
+                    updateTemplatePreview(content);
+                    return;
+                }
+
+                const parsed = parseSongFile(content, 'preview.txt', null);
+                const formattedHtml = await formatSongAsHtml(parsed);
+                previewElement.innerHTML = formattedHtml;
+            } catch (error) {
+                previewElement.innerHTML = `<p style="color: red;">Error formatting song: ${error.message}</p>`;
+            }
+        }
+
+        function updateTemplatePreview(templateContent) {
+            const previewElement = document.getElementById('templatePreview');
+            if (!previewElement) return;
+
+            try {
+                const template = parseTemplate(templateContent);
+                
+                // Create sample song data for preview
+                const sampleSong = {
+                    title: 'Sample Song Title',
+                    artist: 'Sample Artist',
+                    key: 'G',
+                    tempo: 'Medium',
+                    tags: ['sample', 'demo'],
+                    content: formatSongContent(`[Verse 1]
+[G]Amazing [C]Grace, how [G]sweet the sound
+That saved a [D]wretch like [G]me
+
+[Chorus]
+[G]How sweet the [C]sound of [G]Amazing Grace`)
+                };
+
+                const templateHtml = applyTemplateVariables(template.html, sampleSong);
+                let styledHtml = templateHtml;
+                
+                if (template.css) {
+                    styledHtml = `<style>${template.css}</style>${templateHtml}`;
+                }
+                
+                previewElement.innerHTML = styledHtml;
+                
+            } catch (error) {
+                previewElement.innerHTML = '<p style="color: red;">Template error: ' + error.message + '</p>';
+            }
+        }
+
+        /* 
+        LEARNING NOTE: Advanced String Processing
+        This function converts chord notation like "[G]Amazing [C]Grace"
+        into HTML with proper chord positioning above lyrics.
+        */
+        async function formatSongAsHtml(song) {
+            // Try to use custom template
+            let template = await loadTemplate();
+            
+            if (template && template.html) {
+                // Use custom template
+                const processedContent = formatSongContent(song.content);
+                const songWithProcessedContent = { ...song, content: processedContent };
+                const templateHtml = applyTemplateVariables(template.html, songWithProcessedContent, template.mappings);
+                
+                // Apply custom CSS
+                let styledHtml = templateHtml;
+                if (template.css) {
+                    styledHtml = `<style>${template.css}</style>${templateHtml}`;
+                }
+                
+                return styledHtml;
+            }
+
+            // Fallback to default formatting
+            return formatSongWithDefaultTemplate(song);
+        }
+
+        function formatSongWithDefaultTemplate(song) {
+            let html = `
+                <div class="song-header">
+                    <div class="song-title-preview">${song.title}</div>
+                    <div class="song-artist-preview">by ${song.artist}</div>
+                    <div class="song-meta">
+                        <span>Key: ${song.key}</span>
+                        <span>Tempo: ${song.tempo}</span>
+                        <span>Tags: ${song.tags.join(', ')}</span>
+                    </div>
+                </div>
+            `;
+
+            html += formatSongContent(song.content);
+            return html;
+        }
+
+        function formatSongContent(content) {
+            if (!content) return '';
+            
+            const lines = content.split('\n');
+            let html = '';
+            
+            for (let line of lines) {
+                line = line.trim();
+                
+                if (!line) {
+                    html += '<br>'; // Empty line
+                    continue;
+                }
+                
+                // Check if this is a section label like [Verse 1] or [Chorus]
+                if (line.match(/^\[([A-Za-z0-9\s]+)\]$/) && !line.includes(']') || line.match(/^\[([A-Za-z\s]+\s+\d+)\]$/)) {
+                    html += `<div class="verse-label">${line}</div>`;
+                    continue;
+                }
+                
+                // Check if this is a directive like {title: Song Name}
+                if (line.startsWith('{') && line.endsWith('}')) {
+                    continue; // Skip directives in preview
+                }
+                
+                // Process chord lines (lines with [chord] notation)
+                if (line.includes('[') && line.includes(']')) {
+                    html += formatChordLine(line);
+                } else {
+                    // Regular text line
+                    html += `<div class="lyric">${line}</div>`;
+                }
+            }
+
+            return html;
+        }
+
+        /* 
+        LEARNING NOTE: Complex String Parsing
+        This function is where the magic happens! It takes a line like:
+        "[G]Amazing [C]Grace, how [G]sweet the sound"
+        and creates HTML where chords appear above the right words.
+        */
+        function formatChordLine(line) {
+            const parts = [];
+            let currentIndex = 0;
+            
+            // Regular expression to find chord patterns like [G] or [Am7]
+            const chordRegex = /\[([^\]]+)\]/g;
+            let match;
+            
+            while ((match = chordRegex.exec(line)) !== null) {
+                const chordStart = match.index;
+                const chordEnd = chordRegex.lastIndex;
+                const chord = match[1];
+                
+                // Get text between last chord and this chord
+                const textBefore = line.substring(currentIndex, chordStart);
+                
+                // Add the text before this chord (if any)
+                if (textBefore) {
+                    parts.push({
+                        chord: '',
+                        lyric: textBefore
+                    });
+                }
+                
+                // Find the next chord or end of line to get lyrics for this chord
+                let nextChordStart = line.indexOf('[', chordEnd);
+                if (nextChordStart === -1) nextChordStart = line.length;
+                
+                const lyricsForThisChord = line.substring(chordEnd, nextChordStart);
+                
+                parts.push({
+                    chord: chord,
+                    lyric: lyricsForThisChord
+                });
+                
+                currentIndex = nextChordStart;
+            }
+            
+            // Create HTML for this chord line
+            let html = '<div class="chord-line">';
+            for (const part of parts) {
+                html += `
+                    <div class="chord-lyric-pair">
+                        <div class="chord">${part.chord}</div>
+                        <div class="lyric">${part.lyric}</div>
+                    </div>
+                `;
+            }
+            html += '</div>';
+            
+            return html;
+        }
+
+        async function saveCurrentSong() {
+            if (!directoryHandle) {
+                showStatus('Please load a songbook folder first!', 'error');
+                return;
+            }
+
+            const content = document.getElementById('songEditor').value;
+            if (!content.trim()) {
+                showStatus('Please enter some content first!', 'error');
+                return;
+            }
+
+            try {
+                const parsed = parseSongFile(content, 'temp.txt', null);
+                const filename = generateFilename(parsed.title) + '.txt';
+                
+                const songsHandle = await directoryHandle.getDirectoryHandle('songs');
+                const fileHandle = await songsHandle.getFileHandle(filename, { create: true });
+                
+                const writable = await fileHandle.createWritable();
+                await writable.write(content);
+                await writable.close();
+                
+                showStatus(`Song "${parsed.title}" saved successfully! 💾`);
+                await loadAllSongs(); // Refresh the song list
+            } catch (error) {
+                showStatus('Error saving song: ' + error.message, 'error');
+            }
+        }
+
+        /* 
+        LEARNING NOTE: String Utilities
+        This helper function converts song titles into safe filenames.
+        It removes special characters and converts spaces to hyphens.
+        */
+        function generateFilename(title) {
+            return title
+                .toLowerCase()
+                .replace(/[^a-z0-9\s]/g, '') // Remove special characters
+                .replace(/\s+/g, '-') // Replace spaces with hyphens
+                .replace(/-+/g, '-') // Replace multiple hyphens with single
+                .trim('-'); // Remove hyphens from start/end
+        }
+
+        /* 
+        LEARNING NOTE: File Deletion with Confirmation
+        This function safely deletes songs with user confirmation.
+        It demonstrates error handling and UI state management.
+        */
+        async function deleteSong(filename) {
+            if (!directoryHandle) {
+                showStatus('Please load a songbook folder first!', 'error');
+                return;
+            }
+
+            // Find the song to get its title for the confirmation dialog
+            const songToDelete = currentSongs.find(song => song.filename === filename);
+            const songTitle = songToDelete ? songToDelete.title : filename.replace('.txt', '');
+
+            // Confirmation dialog for safety
+            const confirmDelete = confirm(`Are you sure you want to permanently delete "${songTitle}"?\n\nThis action cannot be undone.`);
+            
+            if (!confirmDelete) {
+                return; // User cancelled
+            }
+
+            try {
+                // Get the songs directory
+                const songsHandle = await directoryHandle.getDirectoryHandle('songs');
+                
+                // Remove the file
+                await songsHandle.removeEntry(filename);
+                
+                // If the deleted song was currently selected, clear the editor
+                if (currentSong && currentSong.filename === filename) {
+                    currentSong = null;
+                    document.getElementById('songEditor').value = '';
+                    updatePreview();
+                }
+                
+                // Refresh the song list
+                await loadAllSongs();
+                
+                showStatus(`"${songTitle}" deleted successfully! 🗑️`);
+                
+            } catch (error) {
+                showStatus('Error deleting song: ' + error.message, 'error');
+            }
+        }
+
+        /* 
+        LEARNING NOTE: Template System
+        This function parses a template file and extracts CSS and HTML parts.
+        Templates contain both styling and structure that can be customized.
+        */
+        function parseTemplate(templateContent) {
+            const lines = templateContent.split('\n');
+            let cssContent = '';
+            let htmlContent = '';
+            let variableMappings = {};
+            let inCss = false;
+            let inHtml = false;
+            let inMappings = false;
+            let frontMatterEnd = -1;
+
+            // Skip front matter
+            if (lines[0] === '---') {
+                for (let i = 1; i < lines.length; i++) {
+                    if (lines[i] === '---') {
+                        frontMatterEnd = i;
+                        break;
+                    }
+                }
+            }
+
+            // Parse variable mappings, CSS and HTML sections
+            for (let i = frontMatterEnd + 1; i < lines.length; i++) {
+                const line = lines[i];
+                
+                if (line.includes('/* === VARIABLE MAPPINGS === */')) {
+                    inMappings = true;
+                    inCss = false;
+                    inHtml = false;
+                    continue;
+                } else if (line.includes('/* === TEMPLATE STYLES === */')) {
+                    inCss = true;
+                    inMappings = false;
+                    inHtml = false;
+                    continue;
+                } else if (line.includes('/* === TEMPLATE HTML === */')) {
+                    inCss = false;
+                    inMappings = false;
+                    inHtml = true;
+                    continue;
+                }
+                
+                if (inMappings && line.trim()) {
+                    // Parse variable mappings like: {{song_title}} → .main-title
+                    const mappingMatch = line.match(/\{\{(\w+)\}\}\s*→\s*\.?([\w-]+)/);
+                    if (mappingMatch) {
+                        variableMappings[mappingMatch[1]] = mappingMatch[2];
+                    }
+                } else if (inCss) {
+                    cssContent += line + '\n';
+                } else if (inHtml) {
+                    htmlContent += line + '\n';
+                }
+            }
+
+            return { 
+                css: cssContent.trim(), 
+                html: htmlContent.trim(), 
+                mappings: variableMappings 
+            };
+        }
+
+        /* 
+        LEARNING NOTE: Template Variable Replacement
+        This function replaces {{variable}} placeholders with actual song data.
+        */
+        function applyTemplateVariables(templateHtml, song, variableMappings = {}) {
+            if (!song) return templateHtml;
+            
+            // Create a mapping from template variable names to song data
+            const songData = {
+                title: song.title || 'Untitled',
+                artist: song.artist || 'Unknown Artist',
+                key: song.key || '',
+                tempo: song.tempo || '',
+                tags: Array.isArray(song.tags) ? song.tags.join(', ') : '',
+                content: song.content || ''
+            };
+
+            // Map custom variable names to song data
+            // e.g., song_title → title, artist_name → artist
+            const customVariables = {};
+            
+            // Default mappings if no custom mappings provided
+            const defaultMappings = {
+                song_title: 'title',
+                artist_name: 'artist', 
+                song_key: 'key',
+                song_tempo: 'tempo',
+                song_content: 'content'
+            };
+
+            const mappingsToUse = Object.keys(variableMappings).length > 0 ? variableMappings : {};
+            
+            // Use variable mappings to create custom variables
+            for (const [customVar, songField] of Object.entries(defaultMappings)) {
+                customVariables[customVar] = songData[songField];
+            }
+            
+            // Also include original variables for backward compatibility
+            const allVariables = { ...songData, ...customVariables };
+
+            let result = templateHtml;
+            for (const [key, value] of Object.entries(allVariables)) {
+                const placeholder = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
+                result = result.replace(placeholder, value);
+            }
+
+            return result;
+        }
+
+        async function loadTemplate() {
+            if (!directoryHandle) return null;
+            
+            try {
+                const templatesHandle = await directoryHandle.getDirectoryHandle('templates');
+                const fileHandle = await templatesHandle.getFileHandle('song-template.txt');
+                const file = await fileHandle.getFile();
+                const content = await file.text();
+                
+                templateContent = content;
+                return parseTemplate(content);
+            } catch (error) {
+                console.error('Error loading template:', error);
+                return null;
+            }
+        }
+
+        async function editTemplate() {
+            if (!directoryHandle) {
+                showStatus('Please load a songbook folder first!', 'error');
+                return;
+            }
+
+            // Load current template
+            await loadTemplate();
+            
+            if (!templateContent) {
+                showStatus('Creating default template...', 'info');
+                await createDefaultTemplate();
+                await loadTemplate();
+            }
+
+            // Switch to template editor mode
+            const editor = document.getElementById('songEditor');
+            const preview = document.getElementById('songPreview');
+            
+            editor.value = templateContent;
+            preview.innerHTML = `
+                <h3>🎨 Template Editor Mode</h3>
+                
+                <div style="background: #f8f9fa; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h4>🔗 How Variable Mapping Works:</h4>
+                    <p><strong>1. Define Variables:</strong> Create custom variable names like <code>{{my_title}}</code></p>
+                    <p><strong>2. Map to CSS:</strong> Connect variables to CSS classes: <code>{{my_title}} → .title-style</code></p>
+                    <p><strong>3. Style with CSS:</strong> Write CSS for your classes: <code>.title-style { color: blue; }</code></p>
+                    <p><strong>4. Use in HTML:</strong> Place variables in HTML: <code>&lt;h1 class="title-style"&gt;{{my_title}}&lt;/h1&gt;</code></p>
+                </div>
+
+                <div style="background: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h4>📋 Current Variable Mappings:</h4>
+                    <div id="currentMappings" style="font-family: monospace; font-size: 0.9em;">
+                        <p style="color: #666;">Edit the template above to see variable mappings...</p>
+                    </div>
+                </div>
+
+                <div style="background: #fff3cd; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
+                    <h4>📝 Available Song Data:</h4>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 0.9em;">
+                        <div><code>title</code> → Song title</div>
+                        <div><code>artist</code> → Artist name</div>
+                        <div><code>key</code> → Musical key</div>
+                        <div><code>tempo</code> → Song tempo</div>
+                        <div><code>tags</code> → Tags list</div>
+                        <div><code>content</code> → Formatted chords/lyrics</div>
+                    </div>
+                </div>
+
+                <h4>👀 Live Preview:</h4>
+                <div id="templatePreview" style="border: 2px dashed #ccc; padding: 20px; background: white; border-radius: 8px;">
+                    <p style="color: #666;">Template preview will appear here...</p>
+                </div>
+            `;
+            
+            showStatus('Template editor loaded! Edit the CSS and HTML structure above. 🎨');
+        }
+
+        async function saveTemplate() {
+            if (!directoryHandle) {
+                showStatus('Please load a songbook folder first!', 'error');
+                return;
+            }
+
+            const content = document.getElementById('songEditor').value;
+            
+            // Check if this looks like a template
+            if (!content.includes('/* === TEMPLATE STYLES === */')) {
+                showStatus('This doesn\'t appear to be a template. Edit the template first!', 'error');
+                return;
+            }
+
+            try {
+                const templatesHandle = await directoryHandle.getDirectoryHandle('templates');
+                const fileHandle = await templatesHandle.getFileHandle('song-template.txt', { create: true });
+                
+                const writable = await fileHandle.createWritable();
+                await writable.write(content);
+                await writable.close();
+                
+                // Update global template content
+                templateContent = content;
+                
+                showStatus('Template saved successfully! Changes will apply to all song previews. 🎨✅');
+                
+                // Update the template preview
+                updateTemplatePreview(content);
+                
+            } catch (error) {
+                showStatus('Error saving template: ' + error.message, 'error');
+            }
+        }
+
+        // Initialize the app when the page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            updatePreview(); // Show the default song in preview
+            
+            // Check browser compatibility
+            if (!('showDirectoryPicker' in window)) {
+                showStatus('This app requires Chrome, Edge, or another Chromium-based browser.', 'error');
+            } else {
+                showStatus('Welcome! Load your songbook folder to get started! 🎵');
+            }
+        });
+    </script>
+</body>
+</html>
